@@ -1,0 +1,9 @@
+[Unit]
+Description=Git sync for cloudflare-ddns repo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/cloudflare-ddns
+ExecStart=/opt/cloudflare-ddns/git-sync.sh
