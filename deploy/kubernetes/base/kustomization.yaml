@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cf-ddns
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: cf-ddns
+      app.kubernetes.io/part-of: cf-ddns
+    includeSelectors: true
+
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - role.yaml
+  - configmap.yaml
+  - deployment.yaml
+
+# The API token Secret (`cf-ddns-secret`, key CF_API_TOKEN) is NOT part of the
+# base so it never ends up in git. Create it with:
+#   kubectl -n cf-ddns create secret generic cf-ddns-secret --from-literal=CF_API_TOKEN=...
+# or see secret.example.yaml / overlays/example for a secretGenerator.
+
+images:
+  - name: ghcr.io/nikpcenicni/cf-ddns
+    newTag: latest

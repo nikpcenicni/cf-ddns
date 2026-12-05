@@ -1,0 +1,33 @@
+# cf-ddns with the web UI on http://localhost:8080
+#   cp ../../.env.example .env   # then edit it
+#   docker compose up -d
+# Docs: https://nikpcenicni.github.io/cf-ddns/docker/
+services:
+  cf-ddns:
+    image: ghcr.io/nikpcenicni/cf-ddns:latest
+    container_name: cf-ddns
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      WEBUI_ENABLED: "true"
+      STORAGE_BACKEND: file   # records added in the UI are saved to /data/records.json
+      LOG_FORMAT: json        # structured logs for Loki / Grafana
+    ports:
+      - "8080:8080"           # web UI, /metrics, /healthz
+    volumes:
+      - cf-ddns-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # Ship logs straight to Loki (needs `docker plugin install grafana/loki-docker-driver:latest --alias loki`):
+    # logging:
+    #   driver: loki
+    #   options:
+    #     loki-url: "http://loki:3100/loki/api/v1/push"
+    #     loki-external-labels: "container=cf-ddns"
+
+volumes:
+  cf-ddns-data:

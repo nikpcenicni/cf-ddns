@@ -1,0 +1,70 @@
+# Example overlay: multiple zones, IPv4+IPv6, web UI behind an Ingress with
+# OpenID Connect sign-in and role bindings, plus Prometheus/Grafana monitoring.
+#   cp secret.env.example secret.env   # fill in the token (gitignored)
+#   kubectl apply -k deploy/kubernetes/overlays/example
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cf-ddns
+
+resources:
+  - ../../base
+
+components:
+  - ../../components/webui
+  - ../../components/webui-ingress
+  - ../../components/monitoring   # needs the Prometheus Operator CRDs
+
+secretGenerator:
+  - name: cf-ddns-secret
+    envs:
+      - secret.env
+    options:
+      disableNameSuffixHash: true
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: cf-ddns-config
+    patch: |-
+      - op: replace
+        path: /data/DOMAINS
+        value: |
+          example.com=@,www,*:proxied
+          example.org=home,vpn:dns-only,git
+      - op: add
+        path: /data/RECORDS
+        value: "nas.example.net"
+      - op: replace
+        path: /data/IP_VERSIONS
+        value: "4,6"
+      - op: add
+        path: /data/PUBLIC_URL
+        value: "https://ddns.example.com"
+      - op: add
+        path: /data/OIDC_ISSUER
+        value: "https://auth.example.com/application/o/cf-ddns/"
+      - op: add
+        path: /data/OIDC_CLIENT_ID
+        value: "cf-ddns"
+      - op: add
+        path: /data/OIDC_PROVIDER_NAME
+        value: "Authentik"
+      - op: add
+        path: /data/OIDC_SCOPES
+        value: "openid profile email groups"
+      - op: add
+        path: /data/RBAC_BINDINGS
+        value: "group:ddns-admins=admin, group:ddns-operators=operator, *=viewer"
+  - target:
+      kind: Ingress
+      name: cf-ddns
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: ddns.example.com
+
+# Pin a released image instead of :latest
+# images:
+#   - name: ghcr.io/nikpcenicni/cf-ddns
+#     newTag: v2.1.0

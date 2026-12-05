@@ -1,0 +1,70 @@
+# Prometheus alerting rules for cf-ddns.
+# Plain Prometheus: add this file under `rule_files:`.
+# Prometheus Operator: use deploy/kubernetes/components/monitoring (same rules as a PrometheusRule).
+groups:
+  - name: cf-ddns
+    rules:
+      - alert: CfDdnsMetricsMissing
+        expr: absent_over_time(cfddns_info[10m])
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: cf-ddns is not being scraped
+          description: No cf-ddns metrics for 10 minutes. The pod/container may be down or the scrape config is broken.
+
+      - alert: CfDdnsSyncStale
+        expr: (time() - cfddns_last_success_timestamp_seconds) > 3 * cfddns_sync_interval_seconds
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: cf-ddns has not completed a clean sync recently
+          description: >-
+            The last sync without errors on {{ $labels.instance }} was {{ $value | humanizeDuration }} ago.
+            DNS records may be pointing at an old IP. Check the cf-ddns logs.
+
+      - alert: CfDdnsRecordFailing
+        expr: cfddns_record_ok == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "DNS record {{ $labels.name }} ({{ $labels.type }}) is failing to update"
+          description: >-
+            cf-ddns could not reconcile {{ $labels.type }} {{ $labels.name }} in zone
+            {{ if $labels.zone }}{{ $labels.zone }}{{ else }}(unresolved){{ end }} for 15 minutes.
+            Common causes: the API token lacks access to the zone, or the zone does not exist.
+
+      - alert: CfDdnsPublicIPLookupFailing
+        expr: cfddns_public_ip_lookup_ok == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "cf-ddns cannot determine the public IPv{{ $labels.version }} address"
+          description: Every IP lookup service failed for 15 minutes. Check outbound connectivity (or IPv6 availability).
+
+      - alert: CfDdnsSyncErrors
+        expr: increase(cfddns_sync_failures_total[30m]) >= 3
+        labels:
+          severity: warning
+        annotations:
+          summary: cf-ddns sync passes are failing
+          description: "{{ $value | humanize }} sync passes had errors in the last 30 minutes."
+
+      - alert: CfDdnsLoginFailures
+        expr: sum by (instance) (increase(cfddns_logins_total{result="failed"}[15m])) > 10
+        labels:
+          severity: warning
+        annotations:
+          summary: Many failed sign-ins to the cf-ddns web UI
+          description: "{{ $value | humanize }} failed sign-in attempts in 15 minutes - possible password guessing."
+
+      - alert: CfDdnsPublicIPChanged
+        expr: increase(cfddns_ip_changes_total[10m]) > 0
+        labels:
+          severity: info
+        annotations:
+          summary: Public IP address changed
+          description: "cf-ddns detected a new public IP and updated DNS. Current: {{ with query \"cfddns_public_ip_info\" }}{{ range . }}{{ .Labels.ip }} {{ end }}{{ end }}"

@@ -1,0 +1,15 @@
+# Enables the web UI and exposes it through a ClusterIP Service.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - service.yaml
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: cf-ddns-config
+    patch: |-
+      - op: add
+        path: /data/WEBUI_ENABLED
+        value: "true"

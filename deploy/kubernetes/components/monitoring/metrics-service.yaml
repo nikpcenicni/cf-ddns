@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cf-ddns-metrics
+  namespace: cf-ddns
+  labels:
+    app.kubernetes.io/component: metrics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/component: updater
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

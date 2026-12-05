@@ -1,0 +1,37 @@
+# Loki ruler alerts for cf-ddns. Needs LOG_FORMAT=json.
+# Adjust the stream selector to match how your log collector labels the container:
+#   Kubernetes (Promtail / Alloy): {namespace="cf-ddns", container="cf-ddns"}
+#   Docker (Loki logging driver / Alloy docker discovery): {container="cf-ddns"}
+groups:
+  - name: cf-ddns-logs
+    rules:
+      - alert: CfDdnsErrorLogs
+        expr: |
+          sum by (event) (
+            count_over_time({namespace="cf-ddns", container="cf-ddns"} | json | level="error" [10m])
+          ) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "cf-ddns is logging errors ({{ $labels.event }})"
+          description: "{{ $value }} error log lines with event={{ $labels.event }} in the last 10 minutes."
+
+      - alert: CfDdnsConfigError
+        expr: |
+          count_over_time({namespace="cf-ddns", container="cf-ddns"} | json | event="config_error" [5m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: cf-ddns refused to start because of a configuration error
+          description: Check the pod logs; the process exits until the configuration is fixed.
+
+      - alert: CfDdnsRecordChangedByUI
+        expr: |
+          sum by (user, action, record) (
+            count_over_time({namespace="cf-ddns", container="cf-ddns"} | json | event="audit" | action=~"record_.*" [5m])
+          ) > 0
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.user }} ran {{ $labels.action }} on {{ $labels.record }} in the cf-ddns UI"

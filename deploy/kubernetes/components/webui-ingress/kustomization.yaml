@@ -1,0 +1,7 @@
+# Ingress for the web UI. Use together with components/webui and patch the
+# host / ingressClassName / TLS in your overlay.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - ingress.yaml

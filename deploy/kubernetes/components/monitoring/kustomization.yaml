@@ -1,0 +1,25 @@
+# Prometheus Operator / kube-prometheus-stack integration:
+#  - a Service + ServiceMonitor so Prometheus scrapes /metrics
+#  - PrometheusRule alerts (routed by Alertmanager)
+#  - the Grafana dashboard as a ConfigMap picked up by the Grafana sidecar
+# Logs: set LOG_FORMAT=json (the base default) and let Promtail / Grafana Alloy ship them to Loki.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - metrics-service.yaml
+  - servicemonitor.yaml
+  - prometheusrule.yaml
+
+configMapGenerator:
+  - name: cf-ddns-grafana-dashboard
+    namespace: cf-ddns   # move it to your Grafana namespace if the sidecar does not search all namespaces
+    files:
+      - grafana-dashboard.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        # kube-prometheus-stack sidecar: put the dashboard in a "cf-ddns" folder
+        grafana_folder: cf-ddns

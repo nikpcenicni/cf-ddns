@@ -1,0 +1,50 @@
+# Every key here becomes an environment variable in the cf-ddns container.
+# Secrets (API token, passwords, OIDC client secret) go in the cf-ddns-secret Secret.
+# Full reference: https://nikpcenicni.github.io/cf-ddns/configuration/
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cf-ddns-config
+data:
+  # --- Records -------------------------------------------------------------
+  # Format 1: per-zone subdomain lists. Zones separated by ';' or newlines,
+  # subdomains by ','. '@' = zone apex, '*' = wildcard.
+  # Per-entry options: ':proxied', ':dns-only', ':ttl=<seconds>'.
+  DOMAINS: |
+    example.com=@,www,*
+    example.org=home,vpn:dns-only
+
+  # Format 2: plain FQDN list; the zone is detected automatically.
+  # RECORDS: "jellyfin.example.com,nas.example.net:proxied"
+
+  # Format 3: indexed variables (handy for Helm/Argo value overrides).
+  # DOMAIN_1: "example.net"
+  # DOMAIN_1_SUBDOMAINS: "@,api,git"
+  # DOMAIN_1_PROXIED: "true"
+
+  # --- Behaviour -----------------------------------------------------------
+  IP_VERSIONS: "4"         # "4", "6" or "4,6" (A and/or AAAA records)
+  PROXIED: "false"         # default Cloudflare proxy setting for records
+  TTL: "1"                 # 1 = auto, otherwise 30-86400 seconds
+  INTERVAL: "300"          # seconds between checks
+  DRY_RUN: "false"         # log what would change without touching DNS
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"       # one JSON object per line, for Loki / Grafana
+
+  # --- HTTP / web UI -------------------------------------------------------
+  HTTP_PORT: "8080"        # /healthz, /readyz, /metrics are always served
+  WEBUI_ENABLED: "false"   # set to "true" (or use components/webui)
+  WEBUI_TITLE: "Cloudflare DDNS"
+  UI_RECORDS_ENABLED: "true"        # let admins add/edit/remove records in the UI
+  STORAGE_BACKEND: "kubernetes"     # UI records live in the cf-ddns-state ConfigMap
+  STORAGE_CONFIGMAP: "cf-ddns-state"
+
+  # --- Sign-in & roles (see docs: authentication) ------------------------
+  # PUBLIC_URL: "https://ddns.example.com"   # needed for OIDC redirects / secure cookies
+  # OIDC_ISSUER: "https://auth.example.com/application/o/cf-ddns/"
+  # OIDC_CLIENT_ID: "cf-ddns"
+  # OIDC_PROVIDER_NAME: "Authentik"
+  # OIDC_SCOPES: "openid profile email groups"
+  # RBAC_BINDINGS: "group:ddns-admins=admin, group:ddns-operators=operator, *=viewer"
+  # RBAC_DEFAULT_ROLE: "none"
+  # ANONYMOUS_ROLE: "none"

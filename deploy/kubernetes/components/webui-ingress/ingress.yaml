@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cf-ddns
+  namespace: cf-ddns
+  annotations: {}
+    # cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  # ingressClassName: nginx
+  rules:
+    - host: ddns.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cf-ddns
+                port:
+                  name: http
+  # tls:
+  #   - hosts: [ddns.example.com]
+  #     secretName: cf-ddns-tls
