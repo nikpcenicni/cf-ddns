@@ -1,0 +1,5 @@
+*
+!app/cf_ddns.py
+!app/auth.py
+!app/store.py
+!app/webui.py
